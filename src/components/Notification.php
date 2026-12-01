@@ -7,6 +7,7 @@ use portalium\notification\models\Notification as NotificationModel;
 use portalium\notification\models\NotificationDevice;
 use portalium\user\models\User;
 use portalium\workspace\models\WorkspaceUser;
+use yii\web\NotFoundHttpException;
 use Yii;
 
 class Notification extends Component
@@ -61,6 +62,76 @@ class Notification extends Component
             ->setSubject($subject !== null && $subject !== '' ? $subject : 'Notification ' .  Yii::$app->setting->getValue('app::title'))
             ->send();
 
+    }
+
+    /**
+     * Whether SMS sending is switched on (notification::sms_enabled). Off when the setting row does not exist,
+     * e.g. before the SMS settings migration has run.
+     */
+    public function isSmsEnabled(): bool
+    {
+        return (bool) $this->smsSetting('notification::sms_enabled');
+    }
+
+    /**
+     * Sends one SMS through the configured provider (notification::sms_provider).
+     *
+     * @param string $to E.164 phone number, e.g. +905551234567
+     * @param string $message message text
+     * @return array SmsSender result: success, provider, status, retryable and error or message_id
+     */
+    public function sendSms($to, $message)
+    {
+        if (!$this->isSmsEnabled()) {
+            return [
+                'success' => false,
+                'provider' => null,
+                'status' => 'not_sent',
+                'retryable' => false,
+                'error' => 'sms_disabled',
+            ];
+        }
+
+        // Only the configured provider is used. Automatic failover is avoided
+        // because a lost response can leave the original delivery ambiguous.
+        $provider = $this->smsSetting('notification::sms_provider');
+        $providerConfig = [];
+
+        if ($provider === 'netgsm') {
+            $providerConfig = [
+                'usercode' => $this->smsSetting('notification::sms_netgsm_usercode'),
+                'password' => $this->smsSetting('notification::sms_netgsm_password'),
+                'msgheader' => $this->smsSetting('notification::sms_netgsm_msgheader'),
+            ];
+        } elseif ($provider === 'verimor') {
+            $providerConfig = [
+                'username' => $this->smsSetting('notification::sms_verimor_username'),
+                'password' => $this->smsSetting('notification::sms_verimor_password'),
+                'source_addr' => $this->smsSetting('notification::sms_verimor_source_addr'),
+            ];
+        }
+
+        return $this->createSmsSender()->send($provider, $to, $message, $providerConfig);
+    }
+
+    /**
+     * The sender used by sendSms(); tests replace it to avoid calling a real SMS provider.
+     */
+    protected function createSmsSender(): SmsSender
+    {
+        return new SmsSender();
+    }
+
+    /**
+     * Reads an SMS setting; a missing setting row reads as null instead of throwing.
+     */
+    private function smsSetting($name)
+    {
+        try {
+            return Yii::$app->setting->getValue($name);
+        } catch (NotFoundHttpException $e) {
+            return null;
+        }
     }
 
     public function sendPushNotification($deviceToken, $title, $message, $data = [], $priority = null, $sound = null)
