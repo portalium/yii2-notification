@@ -34,7 +34,7 @@
     --notification-hover: var(--nv-hover-bg, #f3f5f2);
     width: 440px !important;
     max-width: 100vw;
-    font-size: 14px;
+    font-size: var(--nv-text-md, 14px);
 }
 
 /* Until notification.js moves it to <body>, the panel sits in the top menu, where Bootstrap shows any offcanvas
@@ -49,7 +49,7 @@
 
 .notification-panel-header .offcanvas-title {
     margin: 0;
-    font-size: 20px;
+    font-size: var(--nv-text-2xl, 20px);
     font-weight: 600;
 }
 
@@ -88,7 +88,7 @@
     align-self: center;
     padding: 6px 8px;
     color: var(--notification-muted);
-    font-size: 16px;
+    font-size: var(--nv-text-lg, 16px);
 }
 
 .notification-view-all:hover {
