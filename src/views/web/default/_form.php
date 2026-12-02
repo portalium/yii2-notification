@@ -9,6 +9,9 @@ use portalium\notification\models\Notification;
 /** @var yii\web\View $this */
 /** @var portalium\notification\models\Notification $model */
 /** @var yii\widgets\ActiveForm $form */
+/** @var bool|null $canChangeReceiver */
+
+$canChangeReceiver = $canChangeReceiver ?? true;
 ?>
 
 
@@ -23,7 +26,9 @@ use portalium\notification\models\Notification;
         ]
     ],
 ]) ?>
-<?= $form->field($model, 'id_to')->dropDownList(Notification::getUserList())->label('User') ?>
+<?php if ($canChangeReceiver) : ?>
+    <?= $form->field($model, 'id_to')->dropDownList(Notification::getUserList())->label('User') ?>
+<?php endif; ?>
 <?= $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
 <?= $form->field($model, 'text')->textInput(['maxlength' => true]) ?>
 

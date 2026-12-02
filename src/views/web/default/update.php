@@ -5,6 +5,7 @@ use portalium\notification\Module;
 
 /** @var yii\web\View $this */
 /** @var portalium\notification\models\Notification $model */
+/** @var bool $canChangeReceiver */
 
 $this->title = Module::t('Update Notification: {name}', ['name' => $model->title,]);
 $this->params['breadcrumbs'][] = ['label' => Module::t('Notifications'), 'url' => ['index']];
@@ -14,4 +15,5 @@ $this->params['breadcrumbs'][] = Module::t('Update');
 
 <?= $this->render('_form', [
     'model' => $model,
+    'canChangeReceiver' => $canChangeReceiver,
 ]) ?>

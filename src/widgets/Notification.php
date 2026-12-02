@@ -43,11 +43,15 @@ class Notification extends Widget
 
         $user = \Yii::$app->user;
         $canViewAll = $user->can('notificationWebDefaultIndex') || $user->can('notificationWebDefaultIndexOwn');
+        // every row in the panel is addressed to the current user, so one Own check covers them all
+        $canDelete = $user->can('notificationWebDefaultDelete')
+            || $user->can('notificationWebDefaultDeleteOwn', ['model' => new NotificationModel(['id_to' => $user->id])]);
 
         return $this->render('notifications', [
             'notifications' => $notifications,
             'unread' => $unread,
             'canViewAll' => $canViewAll,
+            'canDelete' => $canDelete,
         ]);
     }
 

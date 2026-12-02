@@ -101,7 +101,7 @@ class DefaultController extends Controller
     {
         $deleted = 0;
         foreach (Notification::find()->where(['id_notification' => $this->selectedIds()])->all() as $model) {
-            if (Yii::$app->user->can('notificationWebDefaultDelete', ['model' => $model]) && $model->delete()) {
+            if ($this->canOnRecord('notificationWebDefaultDelete', 'notificationWebDefaultDeleteOwn', $model) && $model->delete()) {
                 $deleted++;
             }
         }
@@ -130,6 +130,8 @@ class DefaultController extends Controller
         }
         return $this->render('view', [
             'model' => $notification,
+            'canUpdate' => $this->canOnRecord('notificationWebDefaultUpdate', 'notificationWebDefaultUpdateOwn', $notification),
+            'canDelete' => $this->canOnRecord('notificationWebDefaultDelete', 'notificationWebDefaultDeleteOwn', $notification),
         ]);
     }
 
@@ -156,32 +158,49 @@ class DefaultController extends Controller
 
     public function actionUpdate($id)
     {
-        if (!\Yii::$app->user->can('notificationWebDefaultUpdate', ['model' => Notification::findModel($id)])) {
+        $model = Notification::findModel($id);
+        if (!$this->canOnRecord('notificationWebDefaultUpdate', 'notificationWebDefaultUpdateOwn', $model)) {
             throw new \yii\web\ForbiddenHttpException(Module::t('You are not allowed to access this page.'));
         }
+        // an own-only editor keeps the receiver, otherwise editing would send the notification to someone else
+        $canChangeReceiver = Yii::$app->user->can('notificationWebDefaultUpdate');
+        $receiver = $model->id_to;
 
-        $model = Notification::findModel($id);
-
-        if ($this->request->isPost && $model->load($this->request->post()) && $model->save()) {
-            Yii::$app->session->addFlash('success', Module::t('Notification has been updated'));
-            return $this->redirect(['view', 'id' => $model->id_notification]);
+        if ($this->request->isPost && $model->load($this->request->post())) {
+            if (!$canChangeReceiver) {
+                $model->id_to = $receiver;
+            }
+            if ($model->save()) {
+                Yii::$app->session->addFlash('success', Module::t('Notification has been updated'));
+                return $this->redirect(['view', 'id' => $model->id_notification]);
+            }
         }
 
         return $this->render('update', [
             'model' => $model,
+            'canChangeReceiver' => $canChangeReceiver,
         ]);
     }
 
     public function actionDelete($id)
     {
-        if (!\Yii::$app->user->can('notificationWebDefaultDelete', ['model' => Notification::findModel($id)])) {
+        $model = Notification::findModel($id);
+        if (!$this->canOnRecord('notificationWebDefaultDelete', 'notificationWebDefaultDeleteOwn', $model)) {
             throw new \yii\web\ForbiddenHttpException(Module::t('You are not allowed to access this page.'));
         }
 
-        if (Notification::findModel($id)->delete()) {
+        if ($model->delete()) {
             Yii::$app->session->addFlash('info', Module::t('Notification has been deleted'));
         }
         return $this->redirect(['index']);
+    }
+
+    /**
+     * Global permission, or the Own one for a notification addressed to the user (OwnRule checks id_to).
+     */
+    private function canOnRecord(string $permission, string $ownPermission, Notification $model): bool
+    {
+        return Yii::$app->user->can($permission) || Yii::$app->user->can($ownPermission, ['model' => $model]);
     }
 
     /**

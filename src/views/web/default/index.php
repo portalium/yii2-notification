@@ -18,23 +18,27 @@ NotificationAsset::register($this);
 
 $this->title = Module::t('Notifications');
 $this->params['breadcrumbs'][] = $this->title;
+
+$headerActions = [
+    Html::button('', [
+        'class' => 'fa fa-trash btn btn-danger',
+        'id' => 'notification-delete-select',
+        'title' => Module::t('Delete selected'),
+        'aria-label' => Module::t('Delete selected'),
+        'data' => [
+            'url' => Url::to(['delete-selected']),
+            'confirm-text' => Module::t('Delete the selected notifications?'),
+        ],
+    ]),
+];
+if (Yii::$app->user->can('notificationWebDefaultCreate')) {
+    $headerActions[] = Html::a(Module::t(''), ['create'], ['class' => 'fa fa-plus btn btn-success']);
+}
 ?>
 <?php Panel::begin([
     'title' => Module::t('Notification'),
     'actions' => [
-        'header' => [
-            Html::button('', [
-                'class' => 'fa fa-trash btn btn-danger',
-                'id' => 'notification-delete-select',
-                'title' => Module::t('Delete selected'),
-                'aria-label' => Module::t('Delete selected'),
-                'data' => [
-                    'url' => Url::to(['delete-selected']),
-                    'confirm-text' => Module::t('Delete the selected notifications?'),
-                ],
-            ]),
-            Html::a(Module::t(''), ['create'], ['class' => 'fa fa-plus btn btn-success']),
-        ],
+        'header' => $headerActions,
     ],
 ]) ?>
 

@@ -9,6 +9,7 @@ use yii\helpers\Url;
 /* @var $notifications portalium\notification\models\Notification[] */
 /* @var $unread int */
 /* @var $canViewAll bool */
+/* @var $canDelete bool */
 
 NotificationAsset::register($this);
 
@@ -75,9 +76,11 @@ $formatter = Yii::$app->formatter;
             <button type="button" class="btn btn-success notification-read-selected">
                 <i class="fa fa-check" aria-hidden="true"></i> <?= Module::t('Mark as read') ?>
             </button>
-            <button type="button" class="btn btn-danger notification-delete-selected">
-                <i class="fa fa-trash-o" aria-hidden="true"></i> <?= Module::t('Delete') ?>
-            </button>
+            <?php if ($canDelete) : ?>
+                <button type="button" class="btn btn-danger notification-delete-selected">
+                    <i class="fa fa-trash-o" aria-hidden="true"></i> <?= Module::t('Delete') ?>
+                </button>
+            <?php endif; ?>
         </div>
     </div>
     <div class="offcanvas-body notification-panel-body">
@@ -110,10 +113,12 @@ $formatter = Yii::$app->formatter;
                                 <i class="fa fa-check" aria-hidden="true"></i>
                             </button>
                         <?php endif; ?>
-                        <button type="button" class="btn btn-danger btn-sm notification-row-delete" data-id="<?= $id ?>"
-                                title="<?= Html::encode(Module::t('Delete')) ?>" aria-label="<?= Html::encode(Module::t('Delete')) ?>">
-                            <i class="fa fa-trash-o" aria-hidden="true"></i>
-                        </button>
+                        <?php if ($canDelete) : ?>
+                            <button type="button" class="btn btn-danger btn-sm notification-row-delete" data-id="<?= $id ?>"
+                                    title="<?= Html::encode(Module::t('Delete')) ?>" aria-label="<?= Html::encode(Module::t('Delete')) ?>">
+                                <i class="fa fa-trash-o" aria-hidden="true"></i>
+                            </button>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
