@@ -41,9 +41,13 @@ class Notification extends Widget
             $unread = 0;
         }
 
+        $user = \Yii::$app->user;
+        $canViewAll = $user->can('notificationWebDefaultIndex') || $user->can('notificationWebDefaultIndexOwn');
+
         return $this->render('notifications', [
             'notifications' => $notifications,
             'unread' => $unread,
+            'canViewAll' => $canViewAll,
         ]);
     }
 

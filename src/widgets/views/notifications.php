@@ -8,6 +8,7 @@ use yii\helpers\Url;
 /* @var $this yii\web\View */
 /* @var $notifications portalium\notification\models\Notification[] */
 /* @var $unread int */
+/* @var $canViewAll bool */
 
 NotificationAsset::register($this);
 
@@ -57,11 +58,13 @@ $formatter = Yii::$app->formatter;
                 aria-selected="<?= $onlyUnread ? 'false' : 'true' ?>">
             <?= Module::t('All') ?>
         </button>
-        <?= Html::a('<i class="fa fa-external-link" aria-hidden="true"></i>', ['/notification/default/index'], [
-            'class' => 'notification-view-all',
-            'title' => Module::t('View all'),
-            'aria-label' => Module::t('View all'),
-        ]) ?>
+        <?php if ($canViewAll) : ?>
+            <?= Html::a('<i class="fa fa-external-link" aria-hidden="true"></i>', ['/notification/default/index'], [
+                'class' => 'notification-view-all',
+                'title' => Module::t('View all'),
+                'aria-label' => Module::t('View all'),
+            ]) ?>
+        <?php endif; ?>
     </div>
     <div class="notification-select-bar">
         <label class="notification-select-all">
