@@ -6,6 +6,7 @@ use yii\base\Component;
 use portalium\notification\models\Notification as NotificationModel;
 use portalium\notification\models\NotificationDevice;
 use portalium\user\models\User;
+use portalium\workspace\models\Workspace;
 use portalium\workspace\models\WorkspaceUser;
 use yii\web\NotFoundHttpException;
 use Yii;
@@ -321,8 +322,10 @@ class Notification extends Component
      * paralel akar. Donen dizi token sirasini korur.
      *
      * @return array Ayar/token eksikse ['error' => <hata dizisi>], aksi halde token sirasina gore sonuclar
+     *
+     * Protected so a test double can record the recipients without calling FCM.
      */
-    private function sendPushToTokens(array $deviceTokens, $title, $message, $data = [], $priority = null, $sound = null)
+    protected function sendPushToTokens(array $deviceTokens, $title, $message, $data = [], $priority = null, $sound = null)
     {
         if (!Yii::$app->setting->getValue('notification::fcm_enabled')) {
             return ['error' => ['success' => false, 'error' => 'FCM is disabled']];
@@ -620,7 +623,7 @@ class Notification extends Component
      * @param string|null $deviceType Verilirse yalnızca bu türdeki cihazları seçer.
      * @param array<string, string[]> $filterRoles Modül kimliğini rol adları listesine eşleyen alıcı filtresi.
      *        Eşleşme OR mantığıyladır: kullanıcı herhangi bir modül altında listelenen rollerden
-     *        herhangi birine sahipse seçilir.
+     *        herhangi birine sahipse seçilir. Workspace sahibi, o modülde satırı olmasa da her zaman alıcıdır.
      * @return array Gönderim durumu, filtreleri geçen cihaz sayısı ve gönderim sonuçları.
      * @throws \InvalidArgumentException filterRoles beklenen modül => rol listesi biçiminde değilse.
      */
@@ -673,6 +676,11 @@ class Notification extends Component
                 ->distinct()
                 ->column();
             $eligibleUserIds = array_fill_keys(array_map('intval', $eligibleUserIds), true);
+            // The owner manages the workspace and may hold no row in the filtered module; they always get the push.
+            $ownerId = Workspace::find()->select('id_user')->where(['id_workspace' => $workspaceId])->scalar();
+            if ($ownerId !== false && $ownerId !== null) {
+                $eligibleUserIds[(int) $ownerId] = true;
+            }
         }
 
         $results = [];
