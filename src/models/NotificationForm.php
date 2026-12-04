@@ -168,6 +168,11 @@ class NotificationForm extends Model
         } elseif ($type !== self::NOTIFICATİON_TYPE['all']) {
             return $this->users = [];
         }
+        // pentest finding 43: outside the admin, only the members of the active workspace are reached
+        $allowed = NotificationModel::allowedReceiverIds();
+        if ($allowed !== null) {
+            $query->andWhere(['id_user' => $allowed === [] ? [0] : $allowed]);
+        }
 
         return $this->users = array_map('intval', $query->column());
     }

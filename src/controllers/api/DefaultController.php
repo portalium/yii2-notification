@@ -4,6 +4,7 @@ namespace portalium\notification\controllers\api;
 
 use portalium\openapi\attributes as Doc;
 use portalium\notification\Module;
+use portalium\notification\models\Notification;
 use portalium\notification\models\NotificationForm;
 use portalium\notification\models\NotificationSearch;
 use portalium\rest\ActiveController as RestActiveController;
@@ -15,8 +16,9 @@ use yii\web\ForbiddenHttpException;
  * status (okundu) değişir. Toplu gönderim (send) izne bağlıdır, tüm kullanıcılara gönderim
  * ayrıca notificationApiDefaultSendAll ister.
  *
- * Bildirimin çalışma alanı yoktur (alıcıya, id_to'ya bağlıdır); bu yüzden erişimde
- * workspace katmanı değil, yalnızca global ve Own izinleri kullanılır.
+ * A notification has no workspace (it belongs to its receiver, id_to), so record access uses only the global
+ * and Own permissions. When choosing receivers (create, update, send), users other than admins reach only the
+ * members of their active workspace (pentest finding 43, Notification::allowedReceiverIds()).
  */
 #[Doc\Tag('Notifications', 'In-app notifications of the signed-in user.')]
 #[Doc\Operation(
@@ -56,6 +58,10 @@ class DefaultController extends RestActiveController
     use \portalium\traits\RecordAccessTrait;
 
     public $modelClass = 'portalium\notification\models\Notification';
+
+    public $createScenario = Notification::SCENARIO_INPUT;
+
+    public $updateScenario = Notification::SCENARIO_INPUT;
 
     protected function verbs()
     {

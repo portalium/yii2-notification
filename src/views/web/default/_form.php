@@ -27,7 +27,7 @@ $canChangeReceiver = $canChangeReceiver ?? true;
     ],
 ]) ?>
 <?php if ($canChangeReceiver) : ?>
-    <?= $form->field($model, 'id_to')->dropDownList(Notification::getUserList())->label('User') ?>
+    <?= $form->field($model, 'id_to')->dropDownList(Notification::getUserList($model->isNewRecord ? null : $model->getOldAttribute('id_to')))->label('User') ?>
 <?php endif; ?>
 <?= $form->field($model, 'title')->textInput(['maxlength' => true]) ?>
 <?= $form->field($model, 'text')->textInput(['maxlength' => true]) ?>

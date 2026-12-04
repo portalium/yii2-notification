@@ -238,7 +238,12 @@ class NotificationDevice extends ActiveRecord
             return;
         }
 
-        self::deleteAll(['device_token' => $this->device_token]);
+        $condition = ['device_token' => $this->device_token];
+        if (!$this->isNewRecord) {
+            // an update must not delete the row being saved
+            $condition = ['and', $condition, ['!=', 'id_notification_device', $this->id_notification_device]];
+        }
+        self::deleteAll($condition);
     }
 
     public function beforeValidate()

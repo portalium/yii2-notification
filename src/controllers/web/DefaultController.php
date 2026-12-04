@@ -141,7 +141,7 @@ class DefaultController extends Controller
             throw new \yii\web\ForbiddenHttpException(Module::t('You are not allowed to access this page.'));
         }
 
-        $model = new Notification();
+        $model = new Notification(['scenario' => Notification::SCENARIO_INPUT]);
 
         if ($this->request->isPost) {
             if ($model->load($this->request->post()) && $model->save()) {
@@ -162,6 +162,7 @@ class DefaultController extends Controller
         if (!$this->canOnRecord('notificationWebDefaultUpdate', 'notificationWebDefaultUpdateOwn', $model)) {
             throw new \yii\web\ForbiddenHttpException(Module::t('You are not allowed to access this page.'));
         }
+        $model->scenario = Notification::SCENARIO_INPUT;
         // an own-only editor keeps the receiver, otherwise editing would send the notification to someone else
         $canChangeReceiver = Yii::$app->user->can('notificationWebDefaultUpdate');
         $receiver = $model->id_to;
