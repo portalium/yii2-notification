@@ -3,6 +3,8 @@
 namespace portalium\notification\models;
 
 use portalium\user\models\User;
+use portalium\workspace\models\Workspace;
+use portalium\workspace\models\WorkspaceUser;
 use Yii;
 use portalium\notification\Module;
 use yii\web\NotFoundHttpException;
@@ -15,6 +17,9 @@ class Notification extends \yii\db\ActiveRecord
 {
     const STATUS_UNREAD = 0;
     const STATUS_READ = 1;
+
+    /** a receiver picked by a user (web form, API create/update): limited by allowedReceiverIds() */
+    public const SCENARIO_INPUT = 'input';
 
     public static function tableName()
     {
@@ -46,6 +51,7 @@ class Notification extends \yii\db\ActiveRecord
             [['text', 'title'], 'string', 'max' => 255],
             [['url'], 'string', 'max' => 512],
             [['id_to'], 'exist', 'skipOnError' => true, 'targetClass' => User::className(), 'targetAttribute' => ['id_to' => 'id_user']],
+            [['id_to'], 'validateReceiver', 'skipOnError' => true, 'on' => self::SCENARIO_INPUT],
         ];
     }
     public function attributeLabels()
@@ -73,10 +79,66 @@ class Notification extends \yii\db\ActiveRecord
         return $this->hasOne(User::className(), ['id_user' => 'id_to']);
     }
 
-    public static function getUserList()
+    /**
+     * Pentest finding 43: a user may notify only the members of the active workspace. An unchanged receiver of an
+     * existing notification is not checked again; the "exist" message is reused so the check reveals nothing.
+     */
+    public function validateReceiver($attribute)
+    {
+        if (!$this->isNewRecord && !$this->isAttributeChanged($attribute, false)) {
+            return;
+        }
+        $allowed = self::allowedReceiverIds();
+        if ($allowed !== null && !in_array((int) $this->$attribute, $allowed, true)) {
+            $this->addError($attribute, Yii::t('yii', '{attribute} is invalid.', ['attribute' => $this->getAttributeLabel($attribute)]));
+        }
+    }
+
+    /**
+     * The admin who lists everyone's notifications (web or API index permission) may notify anyone on the platform.
+     */
+    public static function canNotifyAnyone(): bool
+    {
+        return Yii::$app->user->can('notificationWebDefaultIndex') || Yii::$app->user->can('notificationApiDefaultIndex');
+    }
+
+    /**
+     * Users the current user may notify: null means anyone (canNotifyAnyone()), otherwise the members and the owner
+     * of the active workspace; no active workspace, nobody.
+     *
+     * @return int[]|null
+     */
+    public static function allowedReceiverIds(): ?array
+    {
+        if (self::canNotifyAnyone()) {
+            return null;
+        }
+        $idWorkspace = Yii::$app->has('workspace') ? Yii::$app->workspace->id : null;
+        if (empty($idWorkspace)) {
+            return [];
+        }
+        $ids = WorkspaceUser::find()->select('id_user')->distinct()->where(['id_workspace' => (int) $idWorkspace])->column();
+        $ids[] = Workspace::find()->select('id_user')->where(['id_workspace' => (int) $idWorkspace])->scalar();
+
+        return array_values(array_unique(array_map('intval', array_filter($ids))));
+    }
+
+    /**
+     * Receivers for the form: the users allowedReceiverIds() permits, plus $keep (the receiver an edited notification
+     * already has, so saving does not silently change it).
+     */
+    public static function getUserList($keep = null)
     {
         $items = [];
-        $users = User::find()->all();
+        $query = User::find();
+        $allowed = self::allowedReceiverIds();
+        if ($allowed !== null) {
+            if ($keep !== null && $keep !== '') {
+                $allowed[] = (int) $keep;
+            }
+            $query->andWhere(['id_user' => $allowed === [] ? [0] : $allowed]);
+        }
+        $users = $query->all();
         foreach ($users as $user) {
             $items[$user->id_user] = $user->first_name . " " . $user->last_name;
         }
